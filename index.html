@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102d27" />
+    <meta
+      name="description"
+      content="A public collection of interactive systems biology experiments in enzyme kinetics, stochastic reactions and lac operon regulation."
+    />
+    <title>The lac operon S-curve · Systems Biology Lab</title>
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/Baskervville.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script defer src="experiments/models.js"></script>
+    <script defer src="assets/catalog.js"></script>
+    <script defer src="experiments/figures.js"></script>
+    <script defer src="assets/charts.js"></script>
+    <script defer src="assets/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#directory">Skip to experiment index</a>
+    <div class="page">
+      <header class="mast">
+        <a class="brand" href="#s-curve" aria-label="Systems Biology Lab home"
+          ><span class="mark" aria-hidden="true"><b></b><b></b><b></b></span>Systems Biology Lab</a
+        >
+        <span class="strap">An experiment atlas for quantitative biology</span>
+        <a class="index-link" href="#directory">Experiment index <span aria-hidden="true">↓</span></a>
+      </header>
+      <main>
+        <article id="experiment" aria-labelledby="experiment-title">
+          <div class="intro">
+            <h1 id="experiment-title" tabindex="-1">The <i>lac</i> operon S-curve</h1>
+            <p id="description">
+              One external TMG level can support two stable expression states, separated by an unstable
+              branch.
+            </p>
+          </div>
+          <div class="workspace">
+            <section class="plot-panel" aria-labelledby="figure-title">
+              <div class="plot-head">
+                <h2 id="figure-title">Steady-state LacY vs. external TMG</h2>
+                <div id="curve-tabs" role="group" aria-label="S-curve views"></div>
+                <select id="view-select" aria-label="Graph view"></select>
+              </div>
+              <div id="chart" class="chart"></div>
+              <div class="plot-foot">
+                <div id="legend" class="legend"></div>
+                <div id="plot-tools"></div>
+              </div>
+            </section>
+            <aside class="inspector" aria-labelledby="inspector-heading">
+              <div class="inspector-head">
+                <h2 id="inspector-heading">Parameter inspector</h2>
+                <button id="reset" class="text-button" title="Restore this preset">
+                  Reset <span aria-hidden="true">↺</span>
+                </button>
+              </div>
+              <div class="preset">
+                <label for="preset-select">Class preset</label
+                ><select id="preset-select"></select>
+              </div>
+              <div id="controls"></div>
+              <div id="readings" class="readings" aria-label="Results for these settings"></div>
+            </aside>
+          </div>
+          <div class="under-plot">
+            <p id="figure-note"></p>
+            <div class="utility">
+              <a href="#method" id="method-link">Model &amp; source <span aria-hidden="true">↗</span></a
+              ><button class="text-button" id="share">Copy link <span aria-hidden="true">⤴</span></button>
+            </div>
+          </div>
+          <details id="method">
+            <summary>Model, sources and reproduction</summary>
+            <div id="method-content"></div>
+          </details>
+        </article>
+        <section id="directory" tabindex="-1" aria-labelledby="series-title">
+          <div class="series-head">
+            <h2 id="series-title">Experiment series</h2>
+            <p>Class experiments, arranged by first meeting.</p>
+            <span class="line"></span>
+          </div>
+          <div class="directory-tools">
+            <div id="filters" role="group" aria-label="Filter experiments by family"></div>
+            <div class="find">
+              <select id="meeting-jump" aria-label="Jump to a dated preset">
+                <option value="">Jump to a meeting…</option></select
+              ><label class="search"
+                ><span aria-hidden="true">⌕</span
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Find an experiment"
+                  aria-label="Search experiments"
+              /></label>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Meeting</th>
+                <th scope="col">Experiment</th>
+                <th scope="col">Question</th>
+                <th scope="col">Graph type</th>
+              </tr>
+            </thead>
+            <tbody id="experiments-table"></tbody>
+          </table>
+          <p id="empty" hidden>
+            No matching experiments. <button id="clear-filters" class="text-button">Clear filters</button>
+          </p>
+          <div class="index-meta">
+            <span id="row-count" role="status"></span><a href="#experiment" id="top-link">Back to figure ↑</a>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span>Systems Biology Lab <span aria-hidden="true">/</span> Fall 2026</span
+        ><a href="https://github.com/LacrimaeAware/systems-biology-explorer">GitHub repository ↗</a>
+      </footer>
+      <noscript
+        >The graphs need JavaScript. The repository includes the scripts and numerical reference
+        runs.</noscript
+      >
+      <div id="notice" class="sr" role="status"></div>
+    </div>
+  </body>
+</html>
