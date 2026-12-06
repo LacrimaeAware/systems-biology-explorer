@@ -4,7 +4,9 @@
 
 The atlas opens on the November 23 *lac* operon S-curve. At 10 µM external TMG, which LacY levels are stable? The graph shows the intersections and the inspector gives their values. Students can move the input, open the model and sources beneath the figure, or use the meeting index to find another experiment. The same layout accommodates an enzyme rate curve, a basin map and a histogram of independent runs.
 
-<a href="preview.webp"><img src="preview.webp" width="460" alt="Desktop S-curve with the parameter inspector alongside it and the meeting index below"></a>
+| Selected concept | Implemented explorer |
+| --- | --- |
+| <a href="concepts/plot-atlas.webp"><img src="concepts/plot-atlas.webp" width="440" alt="Plot atlas concept with a green figure, ivory inspector and ruled experiment table"></a> | <a href="preview.webp"><img src="preview.webp" width="440" alt="Working TMG equilibrium graph with the parameter inspector and dated experiment index"></a> |
 
 ## Concept directions
 
