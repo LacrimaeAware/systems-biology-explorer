@@ -2,7 +2,7 @@
 
 An interactive atlas of the Fall 2026 systems biology experiments. Open a class preset, change a parameter and inspect the resulting figure. Every graph has a shareable link, a data export and a command that reproduces its plotted values.
 
-[Open the experiment explorer](https://lacrimaeaware.github.io/systems-biology-explorer/) · [Jump to the experiment index](https://lacrimaeaware.github.io/systems-biology-explorer/#directory)
+[Open the experiment explorer](https://lacrimaeaware.github.io/systems-biology-explorer/) · [Browse experiments](https://lacrimaeaware.github.io/systems-biology-explorer/#directory)
 
 [![The lac operon S-curve, with stable and unstable branches, a fixed-input slice and the parameter inspector](docs/preview.webp)](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve)
 
@@ -21,7 +21,7 @@ In MATLAB, change to the `experiments` directory and run `lac_equilibria(10, 167
 
 ## Experiment index
 
-The atlas groups meetings that use the same model. The date picker opens the saved view and settings for each exercise. The two presets marked *idea* explore questions from the notes. In the binding experiment, change A’s dissociation constant and watch the distribution of waiting times until the first product. In the pulse experiment, change the gap between two equal TMG pulses.
+Choose an experiment from the left sidebar, or open **Experiments** on a phone. Use **By date** for the view and settings from a particular meeting. Meetings that use the same model share one entry. The two presets marked *idea* explore questions from the notes. In the binding experiment, change A’s dissociation constant and watch the distribution of waiting times until the first product. In the pulse experiment, change the gap between two equal TMG pulses.
 
 | First meeting | Experiment | Dated views |
 | --- | --- | --- |
@@ -31,12 +31,18 @@ The atlas groups meetings that use the same model. The date picker opens the sav
 | Oct 16 | [Six starts at fixed lactose](https://lacrimaeaware.github.io/systems-biology-explorer/#lactose) | Six enzyme histories at 50 µM internal lactose in the delayed three-variable model |
 | Oct 30 | [Stochastic reactions](https://lacrimaeaware.github.io/systems-biology-explorer/#reactions) | Reaction chain, [Nov 2 fixed-step enzyme sampler](https://lacrimaeaware.github.io/systems-biology-explorer/#reactions?preset=nov02) and exact stochastic simulation |
 | Nov 6 | [Product variability](https://lacrimaeaware.github.io/systems-biology-explorer/#variability) | First heatmap, [Nov 9 centered window](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov09), [Nov 13 pooled event CV](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov13), [Nov 16 product conversion](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov16) |
-| Nov 19 | [Repeated LacY paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths) | Four fixed-start runs, [Nov 20 overlay of 50 paths and the deterministic ODE](https://lacrimaeaware.github.io/systems-biology-explorer/#paths?preset=nov20) |
+| Nov 19–20 | [Repeated LacY paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths) | Adjust the number of runs from the same start. [Four paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths) or [50 paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths?runs=50) share a deterministic reference curve. |
 | Nov 23 | [The lac operon S-curve](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve) | Stable and unstable branches, fixed-input slice, [requested polynomial](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve?preset=nov23-poly) |
 | Nov 30 | [Population histograms](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms) | Snapshot counts, [Dec 3 late-window distribution](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms?preset=dec03), [Dec 4 individual trajectory](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms?preset=dec04-visits) |
 | Dec 4 | [Repression at fixed input](https://lacrimaeaware.github.io/systems-biology-explorer/#repression) | Low and high stable states, [zeros of the internal TMG balance](https://lacrimaeaware.github.io/systems-biology-explorer/#repression?preset=dec04-roots) |
 
 The stochastic LacY exercises use four unit jumps with a drift that agrees with the deterministic TMG equations. The counts are teaching-model units. The delayed lactose figure uses β-galactosidase in nM and time in minutes. The enzyme heatmaps distinguish one snapshot per run from reaction events pooled inside a time window. [Reduced lactose model, Figure 6](https://doi.org/10.1063/1.1689451) · [Stochastic enzyme reactions](https://doi.org/10.1016/B978-0-12-381270-4.00012-3)
+
+## Reading the maps
+
+**November 6 · Product variability.** Each square uses one product count per run, sampled at the same time across 200 runs. The color shows the sample standard deviation divided by the mean. At time 100 the scale runs from 0 to 0.276. It adjusts when the time changes. Select a cell to read its value. The November 13 event-window exercise uses a common scale across its six times. [November 6 heatmap](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov06) · [November 13 event windows](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov13)
+
+**October 23 · Basins of attraction.** Each square starts the same equations at a different pair of internal TMG and LacY levels. At 10 µM external TMG, 1,867 starts reach the low state (black) and 1,854 reach the high state (red). Select a square to follow its trajectory. The **Final LacY maps** view compares the final expression level at three external TMG inputs, on one 0–100 scale. [October 23 basin map](https://lacrimaeaware.github.io/systems-biology-explorer/#feedback?preset=oct23) · [Final LacY at 1, 10 and 40 µM](https://lacrimaeaware.github.io/systems-biology-explorer/#feedback?preset=oct23&view=outcomes)
 
 ## Run locally
 

@@ -383,27 +383,35 @@ def plot_experiments(data, directory):
         save(fig, "lactose")
     if "variability" in data:
         d = data["variability"]
-        vmax = np.nanmax([np.nanmax(np.array(d[key], dtype=float)) for key in ("eventCV", "snapshotCV")])
-        cmap = plt.get_cmap("viridis").with_extremes(bad="#d5d7da")
         earlier = d["originalSnapshot"]
-        earlier_max = np.nanmax(np.array(earlier["snapshotCV"], dtype=float))
-        for record, key, name, label, scale in [
-            (d, "snapshotCV", "snapshotCV", "One clock reading per run", vmax),
-            (d, "eventCV", "eventCV", "Pooled event readings", vmax),
-            (earlier, "snapshotCV", "november-6-snapshotCV", "November 6 fixed-time study", earlier_max),
+        for record, key, name, label in [
+            (d, "snapshotCV", "snapshotCV", "One clock reading per run"),
+            (d, "eventCV", "eventCV", "Pooled event readings"),
+            (earlier, "snapshotCV", "november-6-snapshotCV", "November 6 fixed-time study"),
         ]:
-            fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.4), layout="constrained")
-            for ax, t, grid in zip(axes.flat, record["times"], record[key]):
-                im = ax.imshow(np.array(grid, dtype=float), origin="lower", aspect="auto",
-                               vmin=0, vmax=scale, cmap=cmap, interpolation="nearest")
+            # The early snapshot uses the range of each selected frame. The later
+            # six-panel exercise fixes one range across all times for each statistic.
+            early = record is earlier
+            cmap = plt.get_cmap("viridis" if early else "turbo").with_extremes(bad="#d1d1d1")
+            study = np.asarray(record[key], dtype=float)
+            fixed_max = np.nanmax(study)
+            fig, axes = plt.subplots(2, 3, figsize=(11.5, 6.8), layout="constrained")
+            for ax, time, values in zip(axes.flat, record["times"], study):
+                finite = values[np.isfinite(values)]
+                vmax = (finite.max() if finite.size else 0) if early else fixed_max
+                im = ax.imshow(values, origin="lower", aspect="equal", interpolation="nearest",
+                               vmin=0, vmax=vmax if vmax > 0 else 1, cmap=cmap)
                 ax.set(xticks=range(len(record["enzyme"])), xticklabels=record["enzyme"],
-                       yticks=range(len(record["substrate"])), yticklabels=record["substrate"], title=f"t = {t}")
+                       yticks=range(len(record["substrate"])), yticklabels=record["substrate"], title=f"t = {time}")
+                if early:
+                    fig.colorbar(im, ax=ax, shrink=.85)
             for ax in axes.flat[len(record["times"]):]:
                 ax.set_visible(False)
-            fig.supxlabel("Initial enzyme (molecules)")
-            fig.supylabel("Initial substrate (molecules)")
-            fig.suptitle(f"{label} · gray cells have undefined CV" if key == "eventCV" else label)
-            fig.colorbar(im, ax=axes, shrink=0.8, label="Product CV")
+            fig.supxlabel("Initial enzyme E₀ (molecules)")
+            fig.supylabel("Initial substrate S₀ (molecules)")
+            fig.suptitle(f"{label} · product CV")
+            if not early:
+                fig.colorbar(im, ax=axes, shrink=.8, label="Product CV")
             save(fig, name)
 
         fig, axes = plt.subplots(1, 2, figsize=(10.5, 4), layout="constrained")

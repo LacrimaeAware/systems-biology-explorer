@@ -96,14 +96,38 @@
       "Trajectories and basins of attraction",
       "Lac regulation",
       "Oct 2 – Nov 6",
-      "Start two cells at the same external TMG level and see which expression state each reaches.",
+      "Follow an individual LacY trajectory or map the outcomes from a grid of starting points.",
       "Basin map",
-      { trajectory: "Time course", basin: "Basin map", pulses: "Paired pulses" },
+      {
+        trajectory: "Time course",
+        basin: "Attractor map",
+        outcomes: "Final LacY maps",
+        pulses: "Paired pulses",
+      },
       [
         tmg,
         range("x0", "Initial internal TMG", 0, 100, 0.01, 1),
         range("y0", "Initial LacY", 0, 160, 0.01, 20),
         range("gap", "Gap between pulses", 0, 12, 0.5, 4),
+        choices(
+          "comparison",
+          "Displayed input",
+          [
+            ["1", "1 µM"],
+            ["10", "10 µM"],
+            ["40", "40 µM"],
+          ],
+          "10",
+        ),
+        choices(
+          "trace",
+          "Selected trajectory",
+          [
+            ["off", "Hidden"],
+            ["on", "Shown"],
+          ],
+          "off",
+        ),
       ],
       [
         p("oct02", "Oct 2 · Positive feedback", "trajectory", { tmg: 1, x0: 0, y0: 0 }),
@@ -111,7 +135,7 @@
         p("oct23", "Oct 23 · Basin of attraction", "basin", { tmg: 10, x0: 1, y0: 20 }),
         p("nov06-pulses", "Nov 6 idea · Paired pulses", "pulses", { tmg: 3, x0: 1, y0: 4, gap: 4 }),
       ],
-      "Internal inducer x increases with permease y, which the inducer helps express. Each basin cell starts an independent integration at the coordinates on the axes. Its color records the final attractor. Click the map to trace a starting state. Both response times are set to one.",
+      "Internal inducer x increases with permease y, which the inducer helps express. Each square starts an independent run at the coordinates on the axes. The attractor map identifies the low or high destination at time 80. The three-input maps give the final LacY level at time 200. Both response times are set to one.",
       "dx/dτ = βy − x     dy/dτ = 100(1 + x²)/(ρ + x²) − y",
       [oz],
     ),
@@ -120,7 +144,7 @@
       "Six starts at fixed lactose",
       "Lac regulation",
       "Oct 16",
-      "Follow six enzyme histories at one external lactose level in a delayed three-variable model.",
+      "Vary the starting β-galactosidase level while internal lactose stays at 50 µM.",
       "Delay trajectories",
       { paths: "Enzyme histories" },
       [
@@ -190,16 +214,13 @@
       "paths",
       "LacY paths from one starting state",
       "Lac regulation",
-      "Nov 19 – Nov 20",
+      "Nov 19–20",
       "Repeat a stochastic TMG trajectory and compare the paths with the deterministic solution.",
       "Stochastic paths",
       { paths: "Trajectories" },
       [tmg, range("runs", "Independent runs", 1, 50, 1, 4), range("seed", "Random seed", 1, 200, 1, 19)],
-      [
-        p("nov19", "Nov 19 · Four paths", "paths", { runs: 4 }),
-        p("nov20", "Nov 20 · Fifty paths", "paths", { runs: 50 }),
-      ],
-      "The four unit jumps add or remove internal TMG and LacY. Their net drift matches the classroom ODE. The count scale and unit jumps are teaching assumptions. The deterministic line uses the same starting values x₀ = 1 and y₀ = 20.",
+      [p("nov19", "Nov 19–20 · Repeated paths", "paths", { runs: 4 })],
+      "The four unit jumps add or remove internal TMG and LacY. Their net drift matches the classroom ODE. The count scale and unit jumps are teaching assumptions. The deterministic line uses the same starting values x₀ = 1 and y₀ = 20. The November 19 example used four paths and the November 20 overlay used fifty.",
       "a(x,y) = (βy, x, 100(1 + x²)/(ρ + x²), y)",
       [oz],
     ),
@@ -265,6 +286,10 @@
       [oz],
     ),
   ];
+  // Earlier shared links and command lines requested the November 20 run count by date.
+  catalog.find((e) => e.id === "paths").aliases = {
+    nov20: { preset: "nov19", settings: { runs: 50 }, search: "Nov 20" },
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = catalog;
   else scope.BioCatalog = catalog;
 })(globalThis);

@@ -19,18 +19,72 @@
     <script defer src="assets/app.js"></script>
   </head>
   <body>
-    <a class="skip" href="#directory">Skip to experiment index</a>
+    <a class="skip" href="#experiment-title">Skip to the current experiment</a>
     <div class="page">
       <header class="mast">
         <a class="brand" href="#s-curve" aria-label="Systems Biology Lab home"
           ><span class="mark" aria-hidden="true"><b></b><b></b><b></b></span>Systems Biology Lab</a
         >
         <span class="strap">An experiment atlas for quantitative biology</span>
-        <a class="index-link" href="#directory">Experiment index <span aria-hidden="true">↓</span></a>
+        <a class="source-link" href="https://github.com/LacrimaeAware/systems-biology-explorer"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+        <button
+          type="button"
+          id="open-index"
+          aria-haspopup="dialog"
+          aria-controls="index-dialog"
+          aria-expanded="false"
+        >
+          <span class="menu-icon" aria-hidden="true"></span>Experiments
+        </button>
       </header>
-      <main>
+      <main class="lab-layout">
+        <div id="index-slot">
+          <nav id="directory" aria-labelledby="series-title">
+            <div class="rail-head">
+              <h2 id="series-title">Experiments</h2>
+              <span id="row-count" role="status"></span>
+              <button id="close-index" type="button" aria-label="Close experiment list">×</button>
+            </div>
+            <div class="rail-filters">
+              <label class="search"
+                ><svg aria-hidden="true" viewBox="0 0 20 20">
+                  <circle cx="8" cy="8" r="5" />
+                  <path d="m12 12 5 5" /></svg
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Find by name or date"
+                  aria-label="Search experiments by name or date"
+              /></label>
+              <div class="filter-row">
+                <select id="family-filter" aria-label="Filter experiments by topic">
+                  <option value="All">All topics</option>
+                  <option>Enzyme kinetics</option>
+                  <option>Reaction sampling</option>
+                  <option>Lac regulation</option>
+                </select>
+                <select id="meeting-jump" aria-label="Jump to a dated preset">
+                  <option value="">By date</option>
+                </select>
+              </div>
+            </div>
+            <div class="rail-scroll">
+              <ul id="experiment-list"></ul>
+              <p id="empty" hidden>
+                No matching experiments. <button id="clear-filters" class="text-button">Clear filters</button>
+              </p>
+            </div>
+            <div class="rail-term">
+              <span>Fall 2026</span
+              ><a href="https://github.com/LacrimaeAware/systems-biology-explorer">GitHub ↗</a>
+            </div>
+          </nav>
+        </div>
         <article id="experiment" aria-labelledby="experiment-title">
           <div class="intro">
+            <p id="meeting-context" class="meeting-context"></p>
             <h1 id="experiment-title" tabindex="-1">The <i>lac</i> operon S-curve</h1>
             <p id="description">
               One external TMG level can support two stable expression states, separated by an unstable
@@ -45,6 +99,9 @@
                 <select id="view-select" aria-label="Graph view"></select>
               </div>
               <div id="chart" class="chart"></div>
+              <div id="cell-inspector" hidden>
+                <span id="cell-readout"></span><span id="cell-hint">Select a cell or use arrow keys.</span>
+              </div>
               <div class="plot-foot">
                 <div id="legend" class="legend"></div>
                 <div id="plot-tools"></div>
@@ -57,7 +114,7 @@
                   Reset <span aria-hidden="true">↺</span>
                 </button>
               </div>
-              <div class="preset">
+              <div class="preset" id="preset-row">
                 <label for="preset-select">Class preset</label
                 ><select id="preset-select"></select>
               </div>
@@ -77,50 +134,8 @@
             <div id="method-content"></div>
           </details>
         </article>
-        <section id="directory" tabindex="-1" aria-labelledby="series-title">
-          <div class="series-head">
-            <h2 id="series-title">Experiment series</h2>
-            <p>Class experiments, arranged by first meeting.</p>
-            <span class="line"></span>
-          </div>
-          <div class="directory-tools">
-            <div id="filters" role="group" aria-label="Filter experiments by family"></div>
-            <div class="find">
-              <select id="meeting-jump" aria-label="Jump to a dated preset">
-                <option value="">Jump to a meeting…</option></select
-              ><label class="search"
-                ><span aria-hidden="true">⌕</span
-                ><input
-                  id="search"
-                  type="search"
-                  placeholder="Find an experiment"
-                  aria-label="Search experiments"
-              /></label>
-            </div>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Meeting</th>
-                <th scope="col">Experiment</th>
-                <th scope="col">Question</th>
-                <th scope="col">Graph type</th>
-              </tr>
-            </thead>
-            <tbody id="experiments-table"></tbody>
-          </table>
-          <p id="empty" hidden>
-            No matching experiments. <button id="clear-filters" class="text-button">Clear filters</button>
-          </p>
-          <div class="index-meta">
-            <span id="row-count" role="status"></span><a href="#experiment" id="top-link">Back to figure ↑</a>
-          </div>
-        </section>
       </main>
-      <footer>
-        <span>Systems Biology Lab <span aria-hidden="true">/</span> Fall 2026</span
-        ><a href="https://github.com/LacrimaeAware/systems-biology-explorer">GitHub repository ↗</a>
-      </footer>
+      <dialog id="index-dialog" aria-labelledby="series-title"></dialog>
       <noscript
         >The graphs need JavaScript. The repository includes the scripts and numerical reference
         runs.</noscript

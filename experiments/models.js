@@ -132,41 +132,71 @@
     );
   }
 
+  // Both map exercises use independent starts. A short fixed RK4 step resolves
+  // the two equations over the same observation horizons as the class scripts.
+  function mapEndpoint(b, rho, x, y, horizon) {
+    const h = 0.16,
+      steps = Math.round(horizon / h);
+    for (let k = 0; k < steps; k++) {
+      const a = b * y - x,
+        c = expression(x, rho) - y;
+      if (Math.abs(a) < 1e-12 && Math.abs(c) < 1e-12) break;
+      const x1 = x + (h * a) / 2,
+        y1 = y + (h * c) / 2,
+        a1 = b * y1 - x1,
+        c1 = expression(x1, rho) - y1;
+      const x2 = x + (h * a1) / 2,
+        y2 = y + (h * c1) / 2,
+        a2 = b * y2 - x2,
+        c2 = expression(x2, rho) - y2;
+      const x3 = x + h * a2,
+        y3 = y + h * c2;
+      x += (h * (a + 2 * a1 + 2 * a2 + b * y3 - x3)) / 6;
+      y += (h * (c + 2 * c1 + 2 * c2 + expression(x3, rho) - y3)) / 6;
+    }
+    return [x, y];
+  }
+  let lastBasin, outcomeMaps;
   function basin(tmg, rho, n = 61) {
+    if (lastBasin && lastBasin.tmg === tmg && lastBasin.rho === rho && lastBasin.n === n) return lastBasin;
     const xs = interval(-2, 2, n).map((e) => 10 ** e),
       ys = interval(-2, 2.2, n).map((e) => 10 ** e);
-    const roots = equilibrium(tmg, rho);
-    const threshold = roots.find((q) => q.state === "unstable");
-    if (!threshold) return { xs, ys, values: ys.map(() => xs.map(() => roots[0].y)), roots };
-    // RK4 in the two-state plane. Cells too close to the separatrix remain unresolved.
     const b = beta(tmg),
-      h = 0.2;
-    const values = ys.map((y0) =>
-      xs.map((x0) => {
-        let x = x0,
-          y = y0;
-        for (let k = 0; k < 750; k++) {
-          const a = b * y - x,
-            c = expression(x, rho) - y;
-          if (Math.max(Math.abs(a), Math.abs(c)) < 1e-5) break;
-          const x1 = x + (h * a) / 2,
-            y1 = y + (h * c) / 2,
-            a1 = b * y1 - x1,
-            c1 = expression(x1, rho) - y1;
-          const x2 = x + (h * a1) / 2,
-            y2 = y + (h * c1) / 2,
-            a2 = b * y2 - x2,
-            c2 = expression(x2, rho) - y2;
-          const x3 = x + h * a2,
-            y3 = y + h * c2;
-          x += (h * (a + 2 * a1 + 2 * a2 + b * y3 - x3)) / 6;
-          y += (h * (c + 2 * c1 + 2 * c2 + expression(x3, rho) - y3)) / 6;
-        }
-        const hit = roots.find((q) => q.state === "stable" && Math.hypot(q.x - x, q.y - y) < 0.03);
-        return hit ? hit.y : null;
-      }),
-    );
-    return { xs, ys, values, roots };
+      roots = equilibrium(tmg, rho),
+      targets = roots.filter((q) => q.state === "stable");
+    const turning = folds(rho)[0]?.x ?? Infinity;
+    const classes = [],
+      values = [];
+    for (const y0 of ys) {
+      const labels = [],
+        levels = [];
+      for (const x0 of xs) {
+        const [x, y] = mapEndpoint(b, rho, x0, y0, 80);
+        const hit = targets.find((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) < 0.001);
+        labels.push(hit ? (hit.x <= turning ? 0 : 1) : null);
+        levels.push(hit?.y ?? null);
+      }
+      classes.push(labels);
+      values.push(levels);
+    }
+    lastBasin = { tmg, rho, n, xs, ys, classes, values, roots, turning };
+    return lastBasin;
+  }
+  function finalLacYMaps() {
+    if (outcomeMaps) return outcomeMaps;
+    const grid = interval(-2, 2.3, 11).map((e) => 10 ** e),
+      rho = 167.1;
+    outcomeMaps = [1, 10, 40].map((tmg) => {
+      const b = beta(tmg);
+      const z = grid.map((y0) =>
+        grid.map((x0) => {
+          const [x, y] = mapEndpoint(b, rho, x0, y0, 200);
+          return Math.max(Math.abs(b * y - x), Math.abs(expression(x, rho) - y)) < 1e-6 ? y : null;
+        }),
+      );
+      return { tmg, xs: grid, ys: grid, z };
+    });
+    return outcomeMaps;
   }
 
   function enzymeSeries(inhibitor, substrate = 10, horizon = 30) {
@@ -423,6 +453,7 @@
     repressionCurve,
     lacPath,
     basin,
+    finalLacYMaps,
     enzymeSeries,
     enzymeRate,
     twoSubstrateRate,

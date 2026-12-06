@@ -2,10 +2,10 @@
   "use strict";
   const model = typeof module === "undefined" ? scope.BioModels : require("./models.js");
   const catalog = typeof module === "undefined" ? scope.BioCatalog : require("../assets/catalog.js");
-  const MINT = "#b6ddaa",
-    GOLD = "#f0ba7a",
+  const MINT = "#a6e2b6",
+    GOLD = "#ffba72",
     LIGHT = "#e3e9c9",
-    BLUE = "#8bc5ce",
+    BLUE = "#85ceee",
     PINK = "#e5a5a1";
   const fmt = (v, n = 2) => Number(v.toFixed(n)).toLocaleString("en-US", { maximumFractionDigits: n });
   const pairs = (x, y) => x.map((v, i) => [v, y[i]]);
@@ -13,9 +13,16 @@
   const line = (label, points, color = MINT, extra = {}) => ({ label, points, color, ...extra });
   const marker = (x, y, shape = "dot", color = MINT) => ({ x, y, shape, color });
   const info = (label, value) => ({ label, value: String(value) });
+  function presetFor(entry, id) {
+    return entry.presets.find((p) => p.id === (entry.aliases?.[id]?.preset ?? id));
+  }
   function settingsFor(entry, preset) {
-    const selected = entry.presets.find((p) => p.id === preset) || entry.presets[0];
-    return Object.assign(Object.fromEntries(entry.controls.map((c) => [c.key, c.value])), selected.settings);
+    const selected = presetFor(entry, preset) || entry.presets[0];
+    return Object.assign(
+      Object.fromEntries(entry.controls.map((c) => [c.key, c.value])),
+      selected.settings,
+      entry.aliases?.[preset]?.settings,
+    );
   }
   function compute(id, view, s, data) {
     const base = { title: "", xLabel: "", yLabel: "", lines: [], markers: [], readings: [], note: "" };
@@ -39,8 +46,8 @@
       );
       const key = [
         { label: "Stable", color: MINT },
-        { label: "Unstable", color: LIGHT, dash: true },
-        { label: "Input slice", color: GOLD, dash: true },
+        { label: "Unstable", color: GOLD, dash: true },
+        { label: "Input slice", color: BLUE, dash: true },
       ];
       const points = roots.map((q) =>
         marker(
@@ -84,7 +91,7 @@
             line(
               b.state,
               b.points.map((p) => [p.t, p.y]),
-              b.state === "stable" ? MINT : LIGHT,
+              b.state === "stable" ? MINT : GOLD,
               { dash: b.state === "unstable" },
             ),
           ),
@@ -149,7 +156,7 @@
         yLog: true,
         yTicks: [0.5, 1, 3, 10, 30, 100],
         lines: groups.map((g) =>
-          line(g.state, g.points, g.state === "stable" ? MINT : LIGHT, { dash: g.state === "unstable" }),
+          line(g.state, g.points, g.state === "stable" ? MINT : GOLD, { dash: g.state === "unstable" }),
         ),
         legend: key.map((k, i) => (i === 2 ? { ...k, label: "Selected ρ" } : k)),
         markers: points,
@@ -328,6 +335,22 @@
       });
     }
     if (id === "feedback") {
+      if (view === "outcomes") {
+        const panels = model.finalLacYMaps();
+        return complete({
+          title: "Final LacY at three external TMG inputs",
+          xLabel: "Initial internal TMG (log scale)",
+          yLabel: "Initial LacY (log scale)",
+          panels,
+          selectedInput: Number(s.comparison),
+          readings: [
+            info("Starts per input", "121"),
+            info("Endpoint time", "200"),
+            info("Color scale", "0–100 LacY"),
+          ],
+          note: "Each square starts an independent run. All three panels use the same final-LacY scale. Gray marks starts that have not settled by time 200.",
+        });
+      }
       if (view === "pulses") {
         const h = model.pulsePair(s.tmg, 167.1, s.x0, s.y0, s.gap),
           base = model.lacPath(s.tmg, 167.1, s.x0, s.y0, 30);
@@ -352,41 +375,49 @@
       ];
       if (view === "basin") {
         const a = model.basin(s.tmg, 167.1);
-        const z = a.values.map((row) => row.map((v) => (v === null ? null : v > 40 ? 1 : 0)));
+        const counts = a.classes.flat(),
+          low = counts.filter((v) => v === 0).length,
+          high = counts.filter((v) => v === 1).length;
+        const trace = s.trace === "on";
+        const markers = a.roots
+          .filter((q) => q.state === "stable")
+          .map((q) => ({
+            ...marker(q.x, q.y, "dot", "#ffffff"),
+            label: q.x <= a.turning ? "Low attractor" : "High attractor",
+          }));
+        if (trace) markers.push(marker(s.x0, s.y0, "ring", "#ffdf86"));
+        const keys = [
+          { label: "Low state", color: "#000000", swatch: true },
+          { label: "High state", color: "#cc1a1a", swatch: true },
+        ];
+        if (counts.length > low + high) keys.push({ label: "Unresolved", color: "#d1d1d1", swatch: true });
+        if (trace) keys.push({ label: "Selected path", color: "#ffe59b" });
         return complete({
-          title: "Where each initial state ends up",
+          title: "Basins of attraction at " + fmt(s.tmg) + " µM external TMG",
           xLabel: "Initial internal TMG (log scale)",
-          yLabel: "Initial LacY (relative units)",
+          yLabel: "Initial LacY (fluorescence units)",
           xLog: true,
           yLog: true,
           xTicks: [0.01, 0.1, 1, 10, 100],
           yTicks: [0.01, 0.1, 1, 10, 100],
-          heat: { xs: a.xs, ys: a.ys, z, kind: "basin", min: 0, max: 1 },
-          lines: [
-            line(
-              "Selected trajectory",
-              who.map((r) => [r[1], r[2]]),
-              LIGHT,
-            ),
+          heat: { xs: a.xs, ys: a.ys, z: a.classes, kind: "basin", min: 0, max: 1 },
+          lines: trace
+            ? [
+                line(
+                  "Selected path",
+                  who.map((r) => [r[1], r[2]]),
+                  "#ffe59b",
+                ),
+              ]
+            : [],
+          markers,
+          legend: keys,
+          readings: [
+            info("Low starts", fmt(low, 0)),
+            info("High starts", fmt(high, 0)),
+            info("Unresolved", fmt(counts.length - low - high, 0)),
           ],
-          markers: [
-            ...a.roots.map((q) =>
-              marker(
-                q.x,
-                q.y,
-                q.state === "unstable" ? "diamond" : "dot",
-                q.state === "unstable" ? GOLD : LIGHT,
-              ),
-            ),
-            marker(s.x0, s.y0, "ring", GOLD),
-          ],
-          readings,
-          note: "Select a starting point to follow its trajectory. Circles mark stable equilibria. A diamond marks the saddle when two stable states coexist.",
-          legend: [
-            { color: "#355751", label: "Low state" },
-            { color: "#80a78c", label: "High state" },
-            { color: LIGHT, label: "Trajectory" },
-          ],
+          note: "Each colored square gives the final state from one start. Select a starting point to see its path.",
         });
       }
       return complete({
@@ -499,14 +530,14 @@
       const pooled = view === "pooled",
         all = pooled ? a.eventCV : a.snapshotCV,
         z = all[k];
-      const max = Math.max(...all.flat(2).filter(Number.isFinite));
       const finite = z.flat().filter(Number.isFinite);
+      const scaleValues = early ? finite : all.flat(2).filter(Number.isFinite);
+      const max = Math.max(0, ...scaleValues) || 1;
       return complete({
-        title: pooled
-          ? "CV from events within the time window"
-          : "CV across independent clock-time snapshots",
-        xLabel: "Initial enzyme (molecules)",
-        yLabel: "Initial substrate (molecules)",
+        title:
+          (pooled ? "Product CV in the event window" : "Product CV across runs") + " at t = " + fmt(t, 0),
+        xLabel: "Initial enzyme E₀ (molecules)",
+        yLabel: "Initial substrate S₀ (molecules)",
         heat: {
           xs: a.enzyme,
           ys: a.substrate,
@@ -514,16 +545,23 @@
           min: 0,
           max,
           kind: "cv",
+          palette: early ? "viridis" : "turbo",
+          scaleScope: early ? "selected time" : "all times",
           detail: pooled ? { samples: a.eventSamples[k], runs: a.coveredRuns[k] } : null,
         },
         legend: [],
         readings: [
           info("Runs per pair", a.settings.runs),
-          info("Finite cells", finite.length + " / " + z.flat().length),
+          info(
+            "CV range",
+            finite.length ? fmt(Math.min(...finite), 3) + "–" + fmt(Math.max(...finite), 3) : "Undefined",
+          ),
         ],
         note: pooled
           ? "Events inside t ± 0.5 contribute. The color scale is shared across this sweep’s time points."
-          : "Each cell uses one held product count per independent run at the selected time.",
+          : early
+            ? "Each cell summarizes 200 runs. CV is the sample standard deviation divided by the mean product count. The color scale adjusts to the selected time."
+            : "Each cell uses one held product count per run. The color scale is shared across the six times.",
       });
     }
     if (id === "paths") {
@@ -534,17 +572,17 @@
         yLabel: "LacY (teaching count scale)",
         lines: [
           ...h.paths.map((q, i) =>
-            line("Run " + (i + 1), col(q, 2), MINT, {
+            line("Run " + (i + 1), col(q, 2), "#dbe5e7", {
               step: true,
               opacity: s.runs > 12 ? 0.21 : 0.65,
               width: 1.25,
             }),
           ),
-          line("Deterministic ODE", col(h.ode, 2), PINK, { width: 3 }),
+          line("Deterministic ODE", col(h.ode, 2), "#ff9e91", { width: 3 }),
         ],
         legend: [
-          { label: "Stochastic paths", color: MINT },
-          { label: "Deterministic ODE", color: PINK },
+          { label: "Stochastic paths", color: "#dbe5e7" },
+          { label: "Deterministic ODE", color: "#ff9e91" },
         ],
         readings: [info("Independent runs", s.runs), info("Starting LacY", 20)],
         note: "Every path begins at the same point. Changing the seed gives another reproducible set of paths.",
@@ -584,7 +622,7 @@
         : "Each of the 120 independent runs contributes one observation at this time.",
     });
   }
-  const api = { catalog, compute, settingsFor, fmt };
+  const api = { catalog, compute, presetFor, settingsFor, fmt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else scope.BioFigures = api;
 })(globalThis);

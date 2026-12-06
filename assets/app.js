@@ -23,7 +23,13 @@
     drag = null;
   const archive = new Set(["lactose", "variability", "histograms"]);
   const viewsWithTime = new Set(["original", "pooled", "snapshot", "conversion", "snapshots"]);
-  const $chart = $("chart");
+  const $chart = $("chart"),
+    dialog = $("index-dialog"),
+    directory = $("directory");
+  const narrow = matchMedia("(max-width: 749px)");
+  let cell = [0, 0],
+    lastLocation = null;
+
   const dataReady = fetch("data/observations.json")
     .then((r) => {
       if (!r.ok) throw Error(String(r.status));
@@ -61,8 +67,8 @@
     );
   }
   function setPreset(id) {
-    preset = entry.presets.find((p) => p.id === id) || entry.presets[0];
-    settings = BioFigures.settingsFor(entry, preset.id);
+    preset = BioFigures.presetFor(entry, id) || entry.presets[0];
+    settings = BioFigures.settingsFor(entry, id);
     view = preset.view;
     angle = -0.52;
   }
@@ -73,6 +79,7 @@
     setPreset(p.get("preset"));
     if (Object.hasOwn(entry.views, p.get("view"))) view = p.get("view");
     for (const c of entry.controls) settings[c.key] = clean(c, p.has(c.key) ? p.get(c.key) : settings[c.key]);
+    if (view === "basin" && !p.has("trace") && (p.has("x0") || p.has("y0"))) settings.trace = "on";
     if (view === "space" && p.has("angle") && Number.isFinite(Number(p.get("angle"))))
       angle = Number(p.get("angle"));
   }
@@ -85,6 +92,7 @@
       if (String(settings[c.key]) !== String(defaults[c.key])) q.set(c.key, settings[c.key]);
     if (view === "space" && Math.abs(angle + 0.52) > 0.001) q.set("angle", angle.toFixed(3));
     history.replaceState(null, "", "#" + entry.id + (q.size ? "?" + q : ""));
+    lastLocation = location.hash;
   }
   function stop() {
     playing = false;
@@ -97,9 +105,10 @@
       btn.setAttribute("aria-pressed", "false");
     }
   }
-  function showLab(scroll = false) {
+  function showLab() {
     stop();
     parseRoute();
+    cell = [0, 0];
     document.title = entry.title + " · Systems Biology Lab";
     $("experiment-title").innerHTML =
       entry.id === "s-curve" ? "The <i>lac</i> operon S-curve" : safe(entry.title);
@@ -111,14 +120,16 @@
       .map(([id, name]) => '<option value="' + id + '">' + safe(name) + "</option>")
       .join("");
     $("view-select").hidden = entry.id === "s-curve" || Object.keys(entry.views).length === 1;
+    $("preset-row").hidden = entry.presets.length === 1;
     $("method").open = false;
+    $("method-link").setAttribute("aria-expanded", "false");
     renderAll();
-    if (scroll) {
-      $("experiment-title").focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+    lastLocation = location.hash;
+    $("notice").textContent = entry.title + ", " + preset.label;
   }
   function controls() {
+    const meetingLabel = view === "outcomes" ? "Three-input comparison" : preset.label.split(" · ")[0];
+    $("meeting-context").textContent = meetingLabel + "  /  " + entry.family;
     $("preset-select").value = preset.id;
     $("view-select").value = view;
     const tabs = $("curve-tabs");
@@ -146,8 +157,12 @@
     for (const c of entry.controls) {
       if (c.key === "time" && !viewsWithTime.has(view)) continue;
       if (c.key === "gap" && view !== "pulses") continue;
+      if (c.key === "trace" && view !== "basin") continue;
+      if (c.key === "comparison" && view !== "outcomes") continue;
+      if (view === "outcomes" && c.key !== "comparison") continue;
       const div = document.createElement("div");
       div.className = "control";
+      if (c.key === "comparison") div.classList.add("compact-comparison");
       const name =
         entry.id === "enzyme" && view === "rate"
           ? c.key === "inhibitor"
@@ -200,6 +215,7 @@
       input.addEventListener(c.choices ? "change" : "input", () => {
         stop();
         settings[c.key] = clean(c, input.value);
+        if (view === "basin" && (c.key === "x0" || c.key === "y0")) settings.trace = "on";
         updateOutputs();
         writeRoute();
         if (c.key === "order") methods();
@@ -227,7 +243,7 @@
     controls();
     methods();
     render();
-    list();
+    markCurrent();
   }
   function render() {
     if (archive.has(entry.id) && !data) {
@@ -241,29 +257,40 @@
       $("readings").replaceChildren();
       $("figure-note").textContent = "";
       figure = null;
+      $("cell-inspector").hidden = true;
+      $chart.removeAttribute("tabindex");
       return;
     }
     figure = BioFigures.compute(entry.id, view, settings, data);
     $("figure-title").textContent = figure.title;
-    chartGeometry = BioCharts.draw($chart, figure, { angle });
+    const panel = $chart.closest(".plot-panel");
+    panel.classList.toggle("map-panel", !!(figure.heat || figure.panels));
+    const isCV = figure.heat?.kind === "cv";
+    $("cell-inspector").hidden = !isCV;
+    if (isCV) {
+      $chart.setAttribute("tabindex", "0");
+      $chart.setAttribute("role", "group");
+      $chart.setAttribute("aria-label", "Product CV heatmap. Use arrow keys to read cells.");
+      $chart.setAttribute("aria-describedby", "cell-readout");
+    } else {
+      for (const attr of ["tabindex", "role", "aria-label", "aria-describedby"]) $chart.removeAttribute(attr);
+    }
+    drawGraph();
     const keys = figure.legend || figure.lines.map(({ label, color, dash }) => ({ label, color, dash }));
-    $("legend").innerHTML =
-      figure.heat?.kind === "cv"
-        ? '<span>CV</span> 0 <i class="gradient-key"></i> ' +
-          BioFigures.fmt(figure.heat.max, 2) +
-          " <span>· gray = undefined</span>"
-        : keys
-            .map(
-              (k) =>
-                '<span class="key"><i class="' +
-                (k.dash ? "dash" : "") +
-                '" style="--color:' +
-                safe(k.color) +
-                '"></i>' +
-                safe(k.label) +
-                "</span>",
-            )
-            .join("");
+    if (isCV && figure.heat.z.some((row) => row.some((v) => v === null)))
+      keys.push({ label: "Undefined CV", color: "#d1d1d1", swatch: true });
+    $("legend").innerHTML = keys
+      .map(
+        (k) =>
+          '<span class="key"><i class="' +
+          (k.swatch ? "swatch" : k.dash ? "dash" : "") +
+          '" style="--color:' +
+          safe(k.color) +
+          '"></i>' +
+          safe(k.label) +
+          "</span>",
+      )
+      .join("");
     $("readings").innerHTML = figure.readings
       .map(
         (r) =>
@@ -274,7 +301,6 @@
           "</strong></div>",
       )
       .join("");
-    $("figure-note").textContent = figure.note;
     $chart.classList.toggle(
       "is-interactive",
       (entry.id === "s-curve" && view === "curve") || view === "basin",
@@ -403,87 +429,138 @@
     histograms: "M2 21V8h5v13m2 0V13h5v8m2 0v-5h5v5m2 0V7h5v14m2 0V3h5v18",
     repression: "M2 3 C15 2 38 2 31 8 C25 13 9 12 13 17 C18 20 30 19 38 20",
   };
+  function markCurrent() {
+    for (const a of $("experiment-list").querySelectorAll("a")) {
+      if (a.dataset.experiment === entry.id) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+  }
   function list() {
-    const families = ["All", "Enzyme kinetics", "Reaction sampling", "Lac regulation"];
-    $("filters").innerHTML = families
-      .map(
-        (f) =>
-          '<button aria-pressed="' +
-          (f === filter) +
-          '" data-family="' +
-          safe(f) +
-          '">' +
-          safe(f) +
-          "</button>",
-      )
-      .join("");
-    $("filters")
-      .querySelectorAll("button")
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            filter = b.dataset.family;
-            list();
-            $("filters").querySelector('[aria-pressed="true"]').focus();
-          }),
-      );
+    const term = query
+      .trim()
+      .toLowerCase()
+      .replace(/september/g, "sep")
+      .replace(/october/g, "oct")
+      .replace(/november/g, "nov")
+      .replace(/december/g, "dec")
+      .replace(/(\d)(?:st|nd|rd|th)\b/g, "$1");
     const visible = catalog.filter(
       (e) =>
         (filter === "All" || filter === e.family) &&
-        [e.title, e.description, e.graph, e.family, e.date, ...e.presets.map((p) => p.label)]
+        [
+          e.title,
+          e.description,
+          e.graph,
+          e.family,
+          e.date,
+          ...e.presets.map((p) => p.label),
+          ...Object.values(e.aliases || {}).map((a) => a.search),
+        ]
           .join(" ")
           .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+          .includes(term),
     );
-    $("experiments-table").innerHTML = visible
+    $("experiment-list").innerHTML = visible
       .map((e) => {
-        const term = query.toLowerCase().trim(),
-          hit = term ? e.presets.find((p) => p.label.toLowerCase().includes(term)) : null;
-        const href = "#" + e.id + (hit ? "?preset=" + hit.id : "");
-        const date = hit ? hit.label.split(" · ")[0] : e.date;
+        const hit = term ? e.presets.find((p) => p.label.toLowerCase().includes(term)) : null;
+        const alias = term
+          ? Object.entries(e.aliases || {}).find(([, a]) => a.search.toLowerCase().includes(term))
+          : null;
+        const id = alias ? alias[0] : hit?.id,
+          date = alias ? alias[1].search : hit ? hit.label.split(" · ")[0] : e.date;
+        const href = "#" + e.id + (id ? "?preset=" + id : "");
         return (
-          '<tr class="' +
-          (e.id === entry.id ? "current" : "") +
-          '"><td>' +
-          safe(date) +
-          '</td><td><a href="' +
+          '<li><a data-experiment="' +
+          e.id +
+          '" href="' +
           href +
-          '" ' +
-          (e.id === entry.id ? 'aria-current="true"' : "") +
-          ">" +
-          safe(e.title) +
-          "</a></td><td>" +
-          safe(e.description) +
-          '</td><td><div class="graph-type"><svg class="glyph" aria-hidden="true" viewBox="0 0 40 24"><path d="' +
+          '"><svg class="glyph" aria-hidden="true" viewBox="0 0 40 24"><path d="' +
           glyphs[e.id] +
-          '" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/></svg>' +
-          safe(e.graph) +
-          "</div></td></tr>"
+          '" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg><span class="entry-copy"><span class="entry-name">' +
+          safe(e.title) +
+          '</span><span class="entry-date">' +
+          safe(date) +
+          "</span></span></a></li>"
         );
       })
       .join("");
-    $("experiments-table")
-      .querySelectorAll("a")
-      .forEach(
-        (a) =>
-          (a.onclick = (ev) => {
-            if (a.hash === location.hash) {
-              ev.preventDefault();
-              showLab(true);
-            }
-          }),
-      );
     $("empty").hidden = visible.length > 0;
-    $("row-count").textContent = visible.length + " of " + catalog.length + " experiments";
+    $("row-count").textContent =
+      visible.length === catalog.length ? String(catalog.length) : visible.length + " / " + catalog.length;
+    if (entry) markCurrent();
   }
+  function closeIndex() {
+    if (dialog.open) dialog.close();
+  }
+  function openIndex() {
+    if (narrow.matches && !dialog.open) {
+      dialog.showModal();
+      $("open-index").setAttribute("aria-expanded", "true");
+    }
+    $("search").focus({ preventScroll: true });
+  }
+  function placeIndex() {
+    if (narrow.matches) {
+      dialog.append(directory);
+    } else {
+      closeIndex();
+      $("index-slot").append(directory);
+    }
+  }
+  function navigate(hash) {
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    if (hash === "#directory") {
+      openIndex();
+      return;
+    }
+    showLab();
+    closeIndex();
+  }
+  function routeClick(event) {
+    const a = event.target.closest("a[href^='#']");
+    if (
+      !a ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    navigate(a.hash);
+  }
+  $("experiment-list").addEventListener("click", routeClick);
+  document.querySelector(".brand").addEventListener("click", routeClick);
+  $("open-index").onclick = openIndex;
+  $("close-index").onclick = closeIndex;
+  dialog.addEventListener("close", () => {
+    $("open-index").setAttribute("aria-expanded", "false");
+    if (narrow.matches) $("open-index").focus({ preventScroll: true });
+  });
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) {
+      const b = dialog.getBoundingClientRect();
+      if (e.clientX > b.right || e.clientX < b.left || e.clientY < b.top || e.clientY > b.bottom)
+        closeIndex();
+    }
+  });
+  narrow.addEventListener("change", placeIndex);
   $("clear-filters").onclick = () => {
     filter = "All";
     query = "";
     $("search").value = "";
+    $("family-filter").value = "All";
     list();
+    $("search").focus({ preventScroll: true });
   };
   $("search").oninput = (e) => {
     query = e.target.value;
+    list();
+  };
+  $("family-filter").onchange = (e) => {
+    filter = e.target.value;
     list();
   };
   function changeView(next) {
@@ -513,20 +590,11 @@
     e.preventDefault();
     const m = $("method");
     m.open = !m.open;
-    if (m.open) m.scrollIntoView({ block: "nearest" });
+    $("method-link").setAttribute("aria-expanded", String(m.open));
   };
-  document.querySelectorAll('a[href="#directory"]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        $("directory").focus({ preventScroll: true });
-        $("directory").scrollIntoView({ block: "start" });
-      }),
-  );
-  $("top-link").onclick = (e) => {
+  document.querySelector(".skip").onclick = (e) => {
     e.preventDefault();
     $("experiment-title").focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
   };
   $("share").onclick = async () => {
     writeRoute();
@@ -541,6 +609,42 @@
       window.prompt("Copy the experiment link", location.href);
     }
   };
+  function inspectCell(j, i, announce = false) {
+    const h = figure?.heat;
+    if (h?.kind !== "cv") return;
+    j = Math.max(0, Math.min(h.xs.length - 1, j));
+    i = Math.max(0, Math.min(h.ys.length - 1, i));
+    cell = [j, i];
+    chartGeometry?.markCell?.(j, i);
+    const value = h.z[i][j];
+    const caption =
+      "E₀ " +
+      h.xs[j] +
+      "   ·   S₀ " +
+      h.ys[i] +
+      "   ·   CV " +
+      (value === null ? "undefined" : BioFigures.fmt(value, 4)) +
+      (h.detail ? "   ·   " + h.detail.samples[i][j] + " events in " + h.detail.runs[i][j] + " runs" : "");
+    $("cell-readout").textContent = caption;
+    if (announce) $("notice").textContent = caption;
+  }
+  function drawGraph() {
+    if (!figure) return;
+    chartGeometry = BioCharts.draw($chart, figure, { angle });
+    if (figure.heat?.kind === "cv") inspectCell(...cell);
+    const singlePanel = !!figure.panels && $chart.clientWidth < 535;
+    $("experiment").classList.toggle("single-comparison", singlePanel);
+    $("figure-note").textContent = singlePanel
+      ? "Choose 1, 10 or 40 µM in the inspector. All three maps share the same final-LacY scale."
+      : figure.note;
+  }
+  $chart.addEventListener("keydown", (e) => {
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key];
+    if (delta && figure?.heat?.kind === "cv") {
+      e.preventDefault();
+      inspectCell(cell[0] + delta[0], cell[1] + delta[1], true);
+    }
+  });
   function position(e) {
     const svg = $chart.querySelector("svg");
     if (!svg) return null;
@@ -553,12 +657,17 @@
     if (!figure || view === "space") return;
     const p = position(e);
     if (!p) return;
+    if (figure.heat?.kind === "cv") {
+      inspectCell(Math.round(p[0]), Math.round(p[1]), true);
+      return;
+    }
     if (entry.id === "s-curve" && view === "curve") {
       stop();
       settings.tmg = clean(entry.controls[0], p[0]);
     } else if (view === "basin") {
       settings.x0 = clean(entry.controls[1], p[0]);
       settings.y0 = clean(entry.controls[2], p[1]);
+      settings.trace = "on";
     } else return;
     updateOutputs();
     writeRoute();
@@ -570,6 +679,10 @@
     $chart.setPointerCapture(e.pointerId);
   };
   $chart.onpointermove = (e) => {
+    if (figure?.heat?.kind === "cv" && e.pointerType === "mouse") {
+      const p = position(e);
+      if (p) inspectCell(Math.round(p[0]), Math.round(p[1]));
+    }
     if (!drag || view !== "space") return;
     angle = drag.angle + (e.clientX - drag.x) * 0.012;
     chartGeometry = BioCharts.draw($chart, figure, { angle });
@@ -583,10 +696,20 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
   });
-  new ResizeObserver(() => {
-    if (figure) chartGeometry = BioCharts.draw($chart, figure, { angle });
-  }).observe($chart);
-  window.addEventListener("hashchange", () => showLab(true));
+  new ResizeObserver(drawGraph).observe($chart);
+  document.fonts.ready.then(drawGraph);
+  function readHistory() {
+    if (location.hash === lastLocation) return;
+    if (location.hash === "#directory") {
+      openIndex();
+      lastLocation = location.hash;
+      return;
+    }
+    showLab();
+    closeIndex();
+  }
+  window.addEventListener("popstate", readHistory);
+  window.addEventListener("hashchange", readHistory);
   const meeting = $("meeting-jump"),
     months = { Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   const dates = catalog.flatMap((e) => e.presets.map((p) => ({ entry: e, preset: p })));
@@ -605,11 +728,12 @@
     if (!meeting.value) return;
     const target = meeting.value;
     meeting.value = "";
-    if (target === location.hash) showLab(true);
-    else location.hash = target;
+    navigate(target);
   };
+  placeIndex();
+  list();
   showLab();
-  if (location.hash === "#directory") requestAnimationFrame(() => $("directory").scrollIntoView());
+  if (location.hash === "#directory") openIndex();
   $("controls").addEventListener("input", updateCommand);
   $("controls").addEventListener("change", updateCommand);
   document.addEventListener("click", () => {

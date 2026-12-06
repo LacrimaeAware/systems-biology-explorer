@@ -59,6 +59,69 @@ test("basin and long trajectories agree on both sides of the boundary", () => {
   assert.ok(grid.values[0][0] < 1);
   assert.ok(grid.values.at(-1).at(-1) > 90);
 });
+test("class basin encoding and the final-LacY comparison", () => {
+  const grid = m.basin(10, 167.1);
+  const { createHash } = require("node:crypto");
+  // The archived 61 by 61 reference labels each endpoint 0, 1 or 2.
+  const bytes = Buffer.from(grid.classes.flat().map((v) => (v === null ? 0 : v + 1)));
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    "fda300a6b70f80df800318cdf1598fa44a75c61bf1923b242c288de7e88ed599",
+  );
+  const e = catalog.find((e) => e.id === "feedback"),
+    s = settingsFor(e, "oct23");
+  const original = compute(e.id, "basin", s);
+  assert.deepEqual(original.lines, []);
+  assert.deepEqual(
+    original.markers.map((q) => q.label),
+    ["Low attractor", "High attractor"],
+  );
+  assert.equal(compute(e.id, "basin", { ...s, trace: "on" }).lines.length, 1);
+  const panels = m.finalLacYMaps();
+  assert.deepEqual(
+    panels.map((p) => p.tmg),
+    [1, 10, 40],
+  );
+  assert.ok(panels.every((p) => p.z.flat().length === 121 && p.z.flat().every(Number.isFinite)));
+  assert.ok(Math.max(...panels[0].z.flat()) < 1);
+  assert.ok(Math.min(...panels[2].z.flat()) > 90);
+});
+test("snapshot and event CV use their respective class scales", () => {
+  const e = catalog.find((e) => e.id === "variability");
+  const maxima = [0.832056992, 0.416398366, 0.275741231, 0.195368662, 0.118561116];
+  data.variability.originalSnapshot.times.forEach((t, i) => {
+    const fig = compute(e.id, "original", { time: String(t) }, data);
+    near(fig.heat.max, maxima[i], 1e-9);
+    assert.equal(fig.heat.palette, "viridis");
+  });
+  for (const view of ["pooled", "snapshot"]) {
+    const grids = data.variability.times.map((t) => compute(e.id, view, { time: String(t) }, data).heat);
+    assert.ok(grids.every((g) => g.max === grids[0].max && g.palette === "turbo"));
+  }
+});
+test("both path counts use one experiment and older links retain their settings", () => {
+  const e = catalog.find((e) => e.id === "paths");
+  assert.equal(e.presets.length, 1);
+  assert.equal(settingsFor(e, "nov19").runs, 4);
+  assert.equal(settingsFor(e, "nov20").runs, 50);
+  const cmd = spawnSync(
+    process.execPath,
+    [
+      path.join(__dirname, "../experiments/run.cjs"),
+      "paths",
+      "--preset",
+      "nov20",
+      "--seed",
+      "33",
+      "--runs",
+      "3",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(cmd.status, 0);
+  const result = JSON.parse(cmd.stdout);
+  assert.deepEqual([result.settings.seed, result.settings.runs], [33, 3]);
+});
 test("closed enzyme balances and two-substrate product limits", () => {
   for (const [t, c, ei, p] of m.enzymeSeries(2, 10)) {
     assert.ok(t >= 0 && Math.min(c, ei, p, 1 - c - ei, 10 - c - p, 2 - ei) > -1e-6);
@@ -137,7 +200,7 @@ test("every dated preset and every graph type yields finite, exportable data", (
       const fig = compute(e.id, p.view, settingsFor(e, p.id), data);
       assert.ok(fig.title && fig.xLabel && fig.yLabel && fig.readings.length);
       for (const l of fig.lines) assert.ok(l.points.length && l.points.flat().every(Number.isFinite), e.id);
-      assert.ok(fig.lines.length || fig.heat || fig.bars);
+      assert.ok(fig.lines.length || fig.heat || fig.panels || fig.bars);
     }
   }
 });

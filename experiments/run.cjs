@@ -3,7 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { catalog, compute, settingsFor } = require("./figures.js");
+const { catalog, compute, presetFor, settingsFor } = require("./figures.js");
 
 function run(args) {
   if (!args.length || args[0] === "--help") {
@@ -21,7 +21,7 @@ function run(args) {
     options[args[i].slice(2)] = args[i + 1];
   }
   const preset = options.preset || entry.presets[0].id;
-  const selected = entry.presets.find((p) => p.id === preset);
+  const selected = presetFor(entry, preset);
   if (!selected)
     throw Error("Unknown preset. Available presets: " + entry.presets.map((p) => p.id).join(", "));
   const view = options.view || selected.view;
