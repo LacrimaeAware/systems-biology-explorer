@@ -200,7 +200,7 @@
   }
 
   function enzymeSeries(inhibitor, substrate = 10, horizon = 30) {
-    // E0=1. The two conservation laws recover all free species.
+    // E + ES + EI = 1, S + ES + P = S₀ and I + EI = I₀.
     return integrate(
       ([c, ei, p], d) => {
         const e = 1 - c - ei,
@@ -316,13 +316,13 @@
     }
     return { times, bFirst };
   }
-  function pulsePair(tmg, rho, x0, y0, gap) {
-    // The input jumps between segments. Both pulses last two time units.
+  function pulsePair(tmg, rho, x0, y0, gap, { first = true, second = true } = {}) {
+    // Segment boundaries are integration endpoints, even when a pulse is omitted.
     const schedule = [
       [3, tmg],
-      [2, tmg + 10],
+      [2, first ? tmg + 10 : tmg],
       [gap, tmg],
-      [2, tmg + 10],
+      [2, second ? tmg + 10 : tmg],
       [23 - gap, tmg],
     ];
     const timeSeries = [[0, x0, y0]];

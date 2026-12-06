@@ -21,7 +21,7 @@ In MATLAB, change to the `experiments` directory and run `lac_equilibria(10, 167
 
 ## Experiment index
 
-Choose an experiment from the left sidebar, or open **Experiments** on a phone. Use **By date** for the view and settings from a particular meeting. Meetings that use the same model share one entry. The two presets marked *idea* explore questions from the notes. In the binding experiment, change A’s dissociation constant and watch the distribution of waiting times until the first product. In the pulse experiment, change the gap between two equal TMG pulses.
+Choose an experiment from the left sidebar, or open **Experiments** on a phone. Use **By date** for the view and settings from a particular meeting. Meetings that use the same model share one entry. The two presets marked *idea* explore questions from the notes. In the binding experiment, change A’s dissociation constant and watch the distribution of waiting times until the first product. In the pulse experiment, change the gap between two equal TMG pulses and compare the second response with and without the first pulse.
 
 | First meeting | Experiment | Dated views |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Choose an experiment from the left sidebar, or open **Experiments** on a phone. 
 | Oct 30 | [Stochastic reactions](https://lacrimaeaware.github.io/systems-biology-explorer/#reactions) | Reaction chain, [Nov 2 fixed-step enzyme sampler](https://lacrimaeaware.github.io/systems-biology-explorer/#reactions?preset=nov02) and exact stochastic simulation |
 | Nov 6 | [Product variability](https://lacrimaeaware.github.io/systems-biology-explorer/#variability) | First heatmap, [Nov 9 centered window](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov09), [Nov 13 pooled event CV](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov13), [Nov 16 product conversion](https://lacrimaeaware.github.io/systems-biology-explorer/#variability?preset=nov16) |
 | Nov 19–20 | [Repeated LacY paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths) | Adjust the number of runs from the same start. [Four paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths) or [50 paths](https://lacrimaeaware.github.io/systems-biology-explorer/#paths?runs=50) share a deterministic reference curve. |
-| Nov 23 | [The lac operon S-curve](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve) | Stable and unstable branches, fixed-input slice, [requested polynomial](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve?preset=nov23-poly) |
+| Nov 23 | [The lac operon S-curve](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve) | Stable and unstable branches, fixed-input slice, [polynomial vs. LacY](https://lacrimaeaware.github.io/systems-biology-explorer/#s-curve?preset=nov23-poly) |
 | Nov 30 | [Population histograms](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms) | Snapshot counts, [Dec 3 late-window distribution](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms?preset=dec03), [Dec 4 individual trajectory](https://lacrimaeaware.github.io/systems-biology-explorer/#histograms?preset=dec04-visits) |
 | Dec 4 | [Repression at fixed input](https://lacrimaeaware.github.io/systems-biology-explorer/#repression) | Low and high stable states, [zeros of the internal TMG balance](https://lacrimaeaware.github.io/systems-biology-explorer/#repression?preset=dec04-roots) |
 
@@ -46,7 +46,7 @@ The stochastic LacY exercises use four unit jumps with a drift that agrees with 
 
 ## Run locally
 
-The site is static and serves its own fonts, code and data. From the repository root, run the following command and open [the local explorer](http://127.0.0.1:8000/).
+Download and extract the [project ZIP](https://github.com/LacrimaeAware/systems-biology-explorer/archive/refs/heads/main.zip), or clone the repository. The Python entry points share their Matplotlib code in the `experiments` folder. From the repository root, run the following command and open [the local explorer](http://127.0.0.1:8000/).
 
 ~~~sh
 python -m http.server 8000 --bind 127.0.0.1

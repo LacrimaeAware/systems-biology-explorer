@@ -86,7 +86,7 @@
       [
         p("sep25", "Sep 25 · Either substrate first", "rate"),
         p("sep25-order", "Sep 25 · Ordered comparison", "progress", { order: "ordered" }),
-        p("sep25-events", "Sep 25 idea · First binding event", "events"),
+        p("sep25-events", "Sep 25 idea · First product time", "events"),
       ],
       "Only EAB makes product. The reduced calculation assigns equilibrium weights to each binding state. The closed-system time course uses E₀ = 0.1. The first-event view holds free A and B fixed. Lowering K₁ slows A release at a fixed association rate. K₂ = 0.5, K₃ = 1 and K₄ = K₁K₂/K₃ keep the two routes consistent. These constants are illustrative.",
       "v / (kcat E₀) = AB / (K₁K₂ + K₂A + K₄B + AB)",
@@ -236,7 +236,7 @@
       [
         p("nov23", "Nov 23 · Equilibrium branches", "curve"),
         p("nov23-slice", "Nov 23 · Fixed-input slice", "space"),
-        p("nov23-poly", "Nov 23 · Requested polynomial", "polynomial"),
+        p("nov23-poly", "Nov 23 · Polynomial vs. LacY", "polynomial"),
         p("oct19-roots", "Oct 19 · Three equilibria", "curve", { tmg: 10 }),
       ],
       "At equilibrium, x = βy. Substitution in the LacY balance gives the classroom cubic. Choosing LacY gives β² = (ρy − 100) / [y²(100 − y)]. The explorer traces the equivalent curve using internal TMG as its parameter. Stability comes from the two-dimensional Jacobian. T is maintained external TMG in µM, x and y are scaled, and glucose is zero.",
@@ -281,12 +281,12 @@
         p("dec04", "Dec 4 · Sweep repression", "sweep", { rho: 70, tmg: 2.5 }),
         p("dec04-roots", "Dec 4 · Read the roots", "residual", { rho: 70, tmg: 2.5 }),
       ],
-      "Solving the equilibrium equation for repression gives a second view of the same model. The vertical slice marks the selected repression. On the balance plot, every zero corresponds to an equilibrium at that repression. The stable-state gap is the difference between high and low LacY when both exist.",
+      "Solving the equilibrium equation for repression gives a second view of the same model. The vertical slice marks the selected repression. On the balance plot, every zero corresponds to an equilibrium at that repression. The repression plot reports the gap in LacY. On the internal-TMG axis the gap is the distance between the outer zeros.",
       "ρ(y) = 100/y + β²y(100 − y)",
       [oz],
     ),
   ];
-  // Earlier shared links and command lines requested the November 20 run count by date.
+  // The November 20 link selects 50 runs of the same experiment.
   catalog.find((e) => e.id === "paths").aliases = {
     nov20: { preset: "nov19", settings: { runs: 50 }, search: "Nov 20" },
   };

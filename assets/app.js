@@ -376,12 +376,22 @@
         : entry.id === "binding" && settings.order === "ordered"
           ? "v / (kcat E₀) = AB / (K₁K₂ + K₂A + AB)"
           : entry.formula;
+    const equilibrium = entry.id === "s-curve" || entry.id === "repression";
+    const source = equilibrium
+      ? "lac_equilibria.py"
+      : archive.has(entry.id)
+        ? "reference_runs.py"
+        : "models.js";
     const files =
-      entry.id === "s-curve" || entry.id === "repression"
-        ? '<a href="experiments/lac_equilibria.py" download>Python script ↓</a><a href="experiments/lac_equilibria.m" download>MATLAB script ↓</a>'
-        : archive.has(entry.id)
-          ? '<a href="experiments/reference_runs.py" download>Python reference runs ↓</a>'
-          : '<a href="' + repository + '/blob/main/experiments/models.js">Model code ↗</a>';
+      '<a href="' +
+      repository +
+      "/blob/main/experiments/" +
+      source +
+      '">Model code ↗</a>' +
+      '<a href="' +
+      repository +
+      '/archive/refs/heads/main.zip">Download project ZIP ↓</a>' +
+      (equilibrium ? '<a href="experiments/lac_equilibria.m" download>MATLAB script ↓</a>' : "");
     $("method-content").innerHTML =
       "<div><p>" +
       safe(entry.method) +

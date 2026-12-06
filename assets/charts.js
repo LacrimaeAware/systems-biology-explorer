@@ -571,7 +571,7 @@
         ...p,
       );
     }
-    // Label the two front edges of the floor as the camera rotates.
+    // Axis captions follow the two floor edges nearest the viewer.
     const frontV = project(0.5, 0, 0)[1] > project(0.5, 1, 0)[1] ? 0 : 1;
     const frontU = project(0, 0.5, 0)[1] > project(1, 0.5, 0)[1] ? 0 : 1;
     const floorAxes = [

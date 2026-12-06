@@ -137,6 +137,7 @@ def check(base, chrome=None, captures=None):
         for link in [
             "experiments/lac_equilibria.py",
             "experiments/lac_equilibria.m",
+            "experiments/plotting.py",
             "experiments/reference_runs.py",
             "data/observations.json",
         ]:
@@ -217,12 +218,12 @@ def check(base, chrome=None, captures=None):
                     page.locator(".plot-panel").screenshot(path=captures / f"polynomial-{width}.png")
             open_preset(page, base, "s-curve", "nov23-slice")
             for _ in range(4):
-                labels = page.locator(".floor-axis").evaluate_all(
-                    """labels=>labels.map(e=>{
-                    const b=e.getBoundingClientRect(); return {left:b.left,right:b.right};
-                })"""
-                )
-                assert len(labels) == 2 and labels[0]["right"] < labels[1]["left"], labels
+                page.wait_for_function("""() => {
+                    const boxes = [...document.querySelectorAll('#chart .floor-axis')]
+                        .map(e => e.getBoundingClientRect());
+                    return boxes.length === 2 && boxes.every(b => b.width > 0)
+                        && boxes[0].right < boxes[1].left;
+                }""")
                 page.locator("#rotate-r").click()
             open_preset(page, base, "feedback", "oct23")
             check_axis_spacing(page)

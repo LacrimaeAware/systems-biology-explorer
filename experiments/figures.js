@@ -73,7 +73,7 @@
               ),
             ],
             readings: [info("Uptake, β", fmt(b, 4)), info("Repression, ρ", fmt(s.rho))],
-            note: "This exercise evaluates the requested polynomial directly. The equilibrium view solves the model’s steady-state balance.",
+            note: "The ordinate is ρβy − β²y² + β³y³. The steady-state balance used for the S-curve is a different cubic.",
           });
         }
         const curve = model.equilibriumCurve(s.rho),
@@ -113,7 +113,9 @@
       const stable = roots.filter((q) => q.state === "stable");
       const note =
         stable.length > 1
-          ? "The stable states differ by " + fmt(stable.at(-1).y - stable[0].y) + " LacY units."
+          ? view === "residual"
+            ? "The outer zeros differ by " + fmt(stable.at(-1).x - stable[0].x, 3) + " internal-TMG units."
+            : "The stable states differ by " + fmt(stable.at(-1).y - stable[0].y) + " LacY units."
           : "This input has " +
             roots.length +
             " distinct equilibrium " +
@@ -241,30 +243,21 @@
           readings: [info("Total substrate", fmt(S)), info("Final product", fmt(last[3]))],
           note: "Each product molecule consumes one substrate. Free substrate, bound substrate and product sum to S₀.",
         });
-      const scaled = view === "scaled";
       return complete({
-        title: scaled ? "Concentration balances in scaled variables" : "Product and bound enzyme over time",
-        xLabel: scaled ? "Scaled time, τ = kcat t" : "Time (model units)",
-        yLabel: scaled ? "Scaled concentration" : "Concentration (model units)",
-        lines: scaled
-          ? [
-              line("Product / E₀", col(history, 3)),
-              line("ES / E₀", col(history, 1), GOLD),
-              line(
-                "Free S / S₀",
-                history.map(([t, c, , p]) => [t, (S - c - p) / S]),
-                BLUE,
-              ),
-            ]
-          : [
-              line("Product", col(history, 3)),
-              line("ES", col(history, 1), GOLD),
-              line("EI", col(history, 2), BLUE),
-            ],
+        title: "Concentration balances in scaled variables",
+        xLabel: "Scaled time, τ = kcat t",
+        yLabel: "Scaled concentration",
+        lines: [
+          line("Product / E₀", col(history, 3)),
+          line("ES / E₀", col(history, 1), GOLD),
+          line(
+            "Free S / S₀",
+            history.map(([t, c, , p]) => [t, (S - c - p) / S]),
+            BLUE,
+          ),
+        ],
         readings: [info("Final product", fmt(last[3])), info("Initial substrate", fmt(S))],
-        note: scaled
-          ? "E₀ and kcat equal one here. Free substrate is divided by S₀."
-          : "Free and bound enzyme together sum to E₀ = 1 throughout the run.",
+        note: "E₀ and kcat equal one here. Free substrate is divided by S₀.",
       });
     }
     if (id === "binding") {
@@ -288,7 +281,7 @@
             info("B bound first", sample.bFirst + " / " + n),
             info("Median wait", fmt((times[n / 2 - 1] + times[n / 2]) / 2, 3)),
           ],
-          note: "Exploratory preset. Each run follows one enzyme until turnover, with free substrates held fixed and seed 25.",
+          note: "Each run follows one enzyme until its first product, with free A and B held fixed. The readout also counts which substrate bound first.",
         });
       }
       if (view === "rate") {
@@ -331,7 +324,7 @@
           info("Full model · final P", fmt(h.full.at(-1)[4], 3)),
           info("Reduced · final P", fmt(h.reduced.at(-1)[1], 3)),
         ],
-        note: "Both integrations start with the same substrate totals and no bound enzyme.",
+        note: "Both runs start with the same substrate totals and zero product. The full model starts with free enzyme. The reduced rate assumes rapid binding equilibrium and neglects substrate tied up in complexes.",
       });
     }
     if (id === "feedback") {
@@ -352,27 +345,33 @@
         });
       }
       if (view === "pulses") {
-        const h = model.pulsePair(s.tmg, 167.1, s.x0, s.y0, s.gap),
-          base = model.lacPath(s.tmg, 167.1, s.x0, s.y0, 30);
+        const run = (first, second) => model.pulsePair(s.tmg, 167.1, s.x0, s.y0, s.gap, { first, second });
+        const both = run(true, true),
+          first = run(true, false);
+        const second = run(false, true),
+          baseline = run(false, false);
+        const end = both.findIndex(([t]) => Math.abs(t - (7 + s.gap)) < 1e-9);
         return complete({
           title: "LacY response to two equal TMG pulses",
           xLabel: "Time (model units)",
           yLabel: "LacY (relative units)",
-          lines: [line("Two pulses", col(h, 2)), line("Constant input", col(base, 2), GOLD, { dash: true })],
+          lines: [
+            line("Both pulses", col(both, 2)),
+            line("First only", col(first, 2), GOLD, { dash: true }),
+            line("Second only", col(second, 2), BLUE, { dash: true }),
+            line("No pulses", col(baseline, 2), LIGHT, { width: 1.4 }),
+          ],
           bands: [
             [3, 5],
             [5 + s.gap, 7 + s.gap],
           ],
-          readings: [info("TMG during pulses", fmt(s.tmg + 10) + " µM"), info("Gap", fmt(s.gap))],
-          note: "Exploratory preset based on the perturbation question. Each shaded pulse adds 10 µM external TMG for two time units.",
+          readings: [
+            info("Second pulse alone · ΔLacY", fmt(second[end][2] - baseline[end][2], 3)),
+            info("After first pulse · ΔLacY", fmt(both[end][2] - first[end][2], 3)),
+          ],
+          note: "Each pulse adds 10 µM TMG for two time units. At the end of pulse 2, subtract the matching run without that pulse to measure its extra LacY response.",
         });
       }
-      const who = model.lacPath(s.tmg, 167.1, s.x0, s.y0, 45);
-      const ref = model.lacPath(s.tmg, 167.1, 1, 1, 45);
-      const readings = [
-        info("Selected start", fmt(s.x0) + ", " + fmt(s.y0)),
-        info("LacY at τ = 45", fmt(who.at(-1)[2])),
-      ];
       if (view === "basin") {
         const a = model.basin(s.tmg, 167.1);
         const counts = a.classes.flat(),
@@ -405,7 +404,7 @@
             ? [
                 line(
                   "Selected path",
-                  who.map((r) => [r[1], r[2]]),
+                  model.lacPath(s.tmg, 167.1, s.x0, s.y0, 80).map((r) => [r[1], r[2]]),
                   "#ffe59b",
                 ),
               ]
@@ -420,6 +419,8 @@
           note: "Each colored square gives the final state from one start. Select a starting point to see its path.",
         });
       }
+      const who = model.lacPath(s.tmg, 167.1, s.x0, s.y0, 45);
+      const ref = model.lacPath(s.tmg, 167.1, 1, 1, 45);
       return complete({
         title: "LacY from two starting states",
         xLabel: "Time (model units)",
@@ -428,7 +429,10 @@
           line("Selected start", col(who, 2)),
           line("Reference start (1, 1)", col(ref, 2), GOLD, { dash: true }),
         ],
-        readings,
+        readings: [
+          info("Selected start", fmt(s.x0) + ", " + fmt(s.y0)),
+          info("LacY at τ = 45", fmt(who.at(-1)[2])),
+        ],
         note: "Both trajectories have the same maintained external TMG and repression ρ = 167.1.",
       });
     }
@@ -604,7 +608,7 @@
         ],
         band: [500, 600],
         readings,
-        note: "The shaded interval covers the 101 readings used in the late-window distribution.",
+        note: "Steps connect whole-time readings. Each run contributes 101 readings during the shaded interval.",
       });
     const late = view === "late",
       counts = late ? h.latePercent : h.snapshots[s.time];

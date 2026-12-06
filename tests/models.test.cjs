@@ -146,6 +146,33 @@ test("exploratory first-event and paired-pulse comparisons", () => {
   near(p.at(-1)[0], 30);
   assert.ok(p.every((r, i) => !i || r[0] > p[i - 1][0]));
 });
+test("pulse contributions use time-matched input histories", () => {
+  for (const gap of [0, 4, 12]) {
+    const settings = { tmg: 3, x0: 1, y0: 4, gap };
+    const f = compute("feedback", "pulses", settings);
+    const [both, first, second, base] = f.lines.map((l) => l.points);
+    assert.equal(both.length, base.length);
+    for (let i = 0; i < both.length; i++) {
+      const t = both[i][0];
+      assert.equal(t, first[i][0]);
+      assert.equal(t, second[i][0]);
+      assert.equal(t, base[i][0]);
+      if (t <= 5 + gap) {
+        near(both[i][1], first[i][1]);
+        near(second[i][1], base[i][1]);
+      }
+    }
+    const i = both.findIndex(([t]) => Math.abs(t - (7 + gap)) < 1e-10);
+    assert.ok(i > 0);
+    near(Number(f.readings[0].value), second[i][1] - base[i][1], 0.000501);
+    near(Number(f.readings[1].value), both[i][1] - first[i][1], 0.000501);
+  }
+});
+test("the stable-state gap follows the plotted coordinate", () => {
+  const params = { tmg: 2.5, rho: 70 };
+  assert.match(compute("repression", "residual", params).note, /17\.012 internal-TMG/);
+  assert.match(compute("repression", "sweep", params).note, /79\.81 LacY/);
+});
 test("exact and fixed-step paths conserve integer molecule pools", () => {
   for (const kind of ["chain", "enzyme", "fixed"]) {
     const h = m.reactionExample(kind, 29);
