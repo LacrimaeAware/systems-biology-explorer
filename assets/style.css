@@ -1216,3 +1216,77 @@ code {
 .compact-plot .axis-label {
   font-size: 13px;
 }
+/* Atlas controls follow the same two ink colors as the index diagrams. */
+:root {
+  --paper:#fff;
+  --ink:#142f40;
+  --muted:#425f70;
+  --rule:#cfdee6;
+  --rust:#005f91;
+  --sage:#e6f5ff;
+  --chart:#112c3b;
+  --light:#f7fbff;
+}
+::selection {color:#142f40;background:#cbe7fb}
+.mast {
+  background:#112c3b;
+  box-shadow:0 0 0 100vmax #112c3b;
+  clip-path:inset(0 -100vmax);
+  color:#fff;
+  border:0;
+}
+.brand,.source-link {color:#fff}
+.mast .brand {font:600 19px/1.2 var(--sans);letter-spacing:-.015em;gap:10px}
+.strap {font:15px/1.4 var(--sans);color:#cfe2ec;border-color:#5d7c8e}
+#open-index {background:#1c4358;border-color:#7698ac;color:#fff}
+.mast :focus-visible,#directory :focus-visible,.plot-panel :focus-visible {outline-color:#ed9e5b}
+#directory {background:#f2f8fb}
+#index-slot {background:#f2f8fb;box-shadow:-39px 0 0 #f2f8fb}
+.rail-head h2,.inspector h2,.intro h1 {font-weight:450;letter-spacing:-.035em}
+.entry-name {font:550 clamp(14px,1.03vw,16px)/1.19 var(--sans)}
+.entry-date,.preset,.ends {color:#3d5969}
+.glyph {color:#4e808f}
+a[aria-current] .glyph {color:#02618f}
+#experiment-list a[aria-current="page"]{background:#d5ebf9;color:#0d4265}
+#experiment-list a:hover {background:#e0eff6}
+.search,.filter-row select,.preset select,.choice select,.control output {background-color:white;color:#173f59;border-color:#a8bfce}
+.intro {position:relative;padding-block:5px 8px;margin-bottom:14px}
+#strands {position:absolute;right:0;top:50%;width:24%;transform:translateY(-50%);overflow:visible;pointer-events:none}
+@media(min-width:1150px){.intro{padding-right:26%}}
+@media(max-width:1149px){#strands{display:none}}
+#description {font:400 clamp(16px,1.31vw,20px)/1.42 var(--serif);color:#365161;max-width:65ch}
+.meeting-context {font-size:13px;color:#00618d}
+.plot-panel {background:#102f42;border-color:#102f42}
+.plot-head h2 {font:500 clamp(16px,1.32vw,21px)/1.24 var(--sans);letter-spacing:0}
+#curve-tabs button[aria-pressed=true]{background:#c4ecf5;color:#112f44}
+.plot-head select,#plot-tools button {background-color:#204b63;color:white;border-color:#78a1b4}
+#curve-tabs,.plot-foot,#curve-tabs button + button{border-color:#66899d}
+.inspector {background:#edf6fb;border:1px solid #c5dce8}
+.inspector h2{font:500 19px/1.16 var(--sans);letter-spacing:-.015em}
+.preset,.reading,.readings,.control,.choice{border-color:#c1d6e3}
+.control-head label,.choice label{font:500 15px/1.2 var(--sans)}
+.control output {font-weight:550}
+input[type="range"]::-webkit-slider-runnable-track{background:linear-gradient(to right,#066f9d 0 var(--fraction),#bad0de var(--fraction) 100%)}
+input[type="range"]::-webkit-slider-thumb{background:white;border-color:#08608c}
+.compare-input {display:flex;align-items:center;gap:10px 17px;flex-wrap:wrap;font:14px/1.4 var(--sans);margin:17px 0 0;padding:0 0 14px;border-bottom:1px solid var(--rule)}
+.compare-input>span:first-child{font-weight:600}
+.compare-input>span:last-child{color:var(--muted)}
+.compare-input>div{display:flex;gap:6px}
+.compare-input button{padding:7px 12px;background:#f0f7fb;color:#0e5278;border:1px solid #b5cfde;border-radius:4px;font-variant-numeric:tabular-nums}
+.compare-input button:hover{border-color:currentColor}
+.compare-input button[aria-pressed=true]{background:#07628e;color:white;border-color:#07628e}
+#figure-note {font:400 16px/1.48 var(--serif);color:#263e51}
+#method-content {font-family:var(--sans)}
+@media(max-width:749px){
+  .mast .brand{font-size:17px;gap:7px}
+  .brand svg{width:23px}
+  .intro {padding:0}
+  .compare-input {font-size:14px;gap:10px;margin-top:13px}
+  .compare-input button{padding:8px 10px}
+  #description {font-size:16px}
+}
+@media(max-width:365px){
+  .mast .brand{font-size:15px;gap:5px}
+  .brand svg{width:19px}
+  #open-index{padding:7px;font-size:12px}
+}
